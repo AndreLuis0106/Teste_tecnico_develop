@@ -80,13 +80,13 @@ O repositório está dividido em três pastas principais:
 Acesse `http://localhost:5173` no seu navegador.
 Para testar, utilize um dos usuários de teste configurados na carga inicial (presentes no `schema.sql`).
 *Exemplo de acesso:*
-- **Usuário:** `admin` (Empresa A)
-- **Senha:** `123456`
+- **Usuário:** `admin@empresaa.com` (Empresa A)
+- **Senha:** `password`
+
+- - **Usuário:** `admin@empresab.com` (Empresa B)
+- **Senha:** `password`
+
 
 ---
-
-## Observações do Desafio
-
-Todos os itens obrigatórios do Checklist foram cumpridos, contemplando o fluxo feliz (Caminho principal) e fluxos de exceção, englobando também a resolução de possíveis bugs relacionados ao controle de transações (Race Conditions / Write Skew).
 
 Desenvolvido por **André L. S. Oliveira**.
