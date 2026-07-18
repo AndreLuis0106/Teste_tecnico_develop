@@ -61,8 +61,8 @@ const findByIdForUpdate = async (pedidoId, empresa, conn) => {
 /**
  * Adiciona um item ao pedido
  */
-const addItem = async ({ pedidoId, codProduto, quantidade, valorUnitario, total }) => {
-  const [result] = await db.execute(
+const addItem = async ({ pedidoId, codProduto, quantidade, valorUnitario, total }, conn = db) => {
+  const [result] = await conn.execute(
     `INSERT INTO pedido_item (PEDIDOID, CODPRODUTO, QUANTIDADE, VALORUNITARIO, TOTAL)
      VALUES (?, ?, ?, ?, ?)`,
     [pedidoId, codProduto, quantidade, valorUnitario, total]
@@ -73,8 +73,8 @@ const addItem = async ({ pedidoId, codProduto, quantidade, valorUnitario, total 
 /**
  * Remove um item do pedido
  */
-const removeItem = async (itemId, pedidoId) => {
-  const [result] = await db.execute(
+const removeItem = async (itemId, pedidoId, conn = db) => {
+  const [result] = await conn.execute(
     'DELETE FROM pedido_item WHERE ITEMID = ? AND PEDIDOID = ?',
     [itemId, pedidoId]
   );
@@ -98,7 +98,7 @@ const countItens = async (pedidoId, conn) => {
  */
 const findItensByPedidoId = async (pedidoId, conn) => {
   const [rows] = await conn.execute(
-    'SELECT ITEMID, CODPRODUTO, QUANTIDADE FROM pedido_item WHERE PEDIDOID = ? FOR UPDATE',
+    'SELECT ITEMID, CODPRODUTO, QUANTIDADE, TOTAL FROM pedido_item WHERE PEDIDOID = ? FOR UPDATE',
     [pedidoId]
   );
   return rows;
@@ -114,6 +114,24 @@ const updateStatus = async (pedidoId, status, conn) => {
   );
 };
 
+/**
+ * Busca todos os pedidos de uma empresa
+ */
+const findAll = async (empresa) => {
+  const [rows] = await db.execute(
+    `SELECT p.PEDIDOID, p.CODIGOPARASISTEMA, p.CODCLIENTE, p.DATA, p.STATUS,
+            p.OBSERVACAO, p.CRIADOEM,
+            c.NOME AS CLIENTE_NOME,
+            (SELECT IFNULL(SUM(TOTAL), 0) FROM pedido_item WHERE PEDIDOID = p.PEDIDOID) as VALOR_TOTAL
+       FROM pedido p
+       JOIN cliente c ON c.CLIENTEID = p.CODCLIENTE
+      WHERE p.CODIGOPARASISTEMA = ?
+      ORDER BY p.CRIADOEM DESC`,
+    [empresa]
+  );
+  return rows;
+};
+
 module.exports = {
   create,
   findById,
@@ -123,4 +141,5 @@ module.exports = {
   countItens,
   findItensByPedidoId,
   updateStatus,
+  findAll,
 };

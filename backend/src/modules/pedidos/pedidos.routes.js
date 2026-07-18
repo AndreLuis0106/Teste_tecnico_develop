@@ -16,7 +16,15 @@ const criarCabecalhoSchema = Joi.object({
     'any.required': 'O campo codCliente é obrigatório.',
     'number.base':  'codCliente deve ser um número.',
   }),
-  data: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).required().messages({
+  data: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).custom((value, helpers) => {
+    const dataSelecionada = new Date(value);
+    const dataAtual = new Date();
+    dataAtual.setUTCHours(0,0,0,0);
+    if (dataSelecionada > dataAtual) {
+      return helpers.message('A data do pedido não pode ser no futuro.');
+    }
+    return value;
+  }).required().messages({
     'any.required':   'O campo data é obrigatório.',
     'string.pattern.base': 'A data deve estar no formato AAAA-MM-DD.',
   }),
@@ -35,6 +43,7 @@ const adicionarItemSchema = Joi.object({
 });
 
 // Rotas
+router.get('/',                           pedidosController.listarPedidos);
 router.post('/',                          validate(criarCabecalhoSchema), pedidosController.criarCabecalho);
 router.get('/:id',                        pedidosController.buscarPedido);
 router.post('/:id/itens',                 validate(adicionarItemSchema),  pedidosController.adicionarItem);

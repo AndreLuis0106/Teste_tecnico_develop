@@ -50,7 +50,7 @@ const gerarTitulo = async (pedidoId, empresa) => {
     }, conn);
 
     await conn.commit();
-    return { tituloId, pedidoId, valor: valorTotal, status: 'ABERTO' };
+    return { TITULOID: tituloId, PEDIDOID: pedidoId, VALOR: valorTotal, STATUS: 'ABERTO' };
   } catch (err) {
     await conn.rollback();
     throw err;
@@ -85,8 +85,10 @@ const marcarComoPago = async (tituloId, empresa) => {
 
     await financeiroRepository.updateStatusToPago(tituloId, conn);
 
+    const tituloAtualizado = await financeiroRepository.findByIdForUpdate(tituloId, empresa, conn);
+
     await conn.commit();
-    return { tituloId, status: 'PAGO' };
+    return tituloAtualizado;
   } catch (err) {
     await conn.rollback();
     throw err;
@@ -103,8 +105,16 @@ const buscarTituloPorPedido = async (pedidoId, empresa) => {
   return titulo; // Pode ser null
 };
 
+/**
+ * Lista todos os títulos de uma empresa
+ */
+const listarTitulos = async (empresa) => {
+  return await financeiroRepository.findAllByEmpresa(empresa);
+};
+
 module.exports = {
   gerarTitulo,
   marcarComoPago,
-  buscarTituloPorPedido
+  buscarTituloPorPedido,
+  listarTitulos
 };

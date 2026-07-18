@@ -15,3 +15,10 @@ npm-debug.log*
 # Arquivos do sistema
 .DS_Store
 Thumbs.db
+
+# Arquivos de planejamento local
+checklist-testes-desafio.md
+implementation_plan.md
+setup_ambiente.md
+task.md
+walkthrough.md

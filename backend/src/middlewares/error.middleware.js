@@ -9,6 +9,14 @@
 const errorMiddleware = (err, req, res, next) => {
   // Log do erro (em produção usar um logger como Winston/Pino)
   console.error(`[ERROR] ${req.method} ${req.path}:`, err.message);
+  
+  try {
+    const fs = require('fs');
+    const path = require('path');
+    const logMsg = `[${new Date().toISOString()}] [ERROR] ${req.method} ${req.path}: ${err.message}\n${err.stack}\n\n`;
+    fs.appendFileSync(path.join(__dirname, '../../error.log'), logMsg);
+  } catch(e) {}
+
   if (process.env.NODE_ENV === 'development') {
     console.error(err.stack);
   }

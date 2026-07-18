@@ -83,10 +83,22 @@ const finalizarPedido = async (req, res, next) => {
   }
 };
 
+/** GET /api/pedidos */
+const listarPedidos = async (req, res, next) => {
+  try {
+    const empresa = req.user.codigoParaSistema;
+    const pedidos = await pedidosService.listarPedidos(empresa);
+    return success(res, pedidos);
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   criarCabecalho,
   buscarPedido,
   adicionarItem,
   removerItem,
   finalizarPedido,
+  listarPedidos,
 };

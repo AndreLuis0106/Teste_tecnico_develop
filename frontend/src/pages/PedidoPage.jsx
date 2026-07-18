@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import api from '../services/api';
-import { ArrowLeft, Save, Plus, Trash2, CheckCircle, Package } from 'lucide-react';
+import { ArrowLeft, Save, Plus, Trash2, CheckCircle, Package, RefreshCw, FileText, DollarSign, Check } from 'lucide-react';
+import { Modal } from '../components/Modal';
 
 export function PedidoPage() {
   const navigate = useNavigate();
+  const { id } = useParams();
 
   const [step, setStep] = useState(1); // 1: Cabeçalho, 2: Itens
   const [pedido, setPedido] = useState(null);
@@ -27,6 +29,27 @@ export function PedidoPage() {
   // States Finalização
   const [loadingFinalizar, setLoadingFinalizar] = useState(false);
 
+  // States Financeiro
+  const [titulo, setTitulo] = useState(null);
+  const [loadingTitulo, setLoadingTitulo] = useState(false);
+  const [loadingPagar, setLoadingPagar] = useState(false);
+
+  // Modal State
+  const [modal, setModal] = useState({ isOpen: false });
+
+  const closeModal = () => setModal({ isOpen: false });
+
+  const showAlert = (title, message, type = 'info') => {
+    setModal({
+      isOpen: true,
+      title,
+      message,
+      type,
+      confirmText: 'OK',
+      onConfirm: closeModal,
+    });
+  };
+
   // Carregar dados iniciais
   useEffect(() => {
     async function fetchClientes() {
@@ -39,6 +62,35 @@ export function PedidoPage() {
     }
     fetchClientes();
   }, []);
+
+  // Carregar pedido se houver id na URL
+  useEffect(() => {
+    if (id) {
+      async function fetchPedido() {
+        try {
+          const response = await api.get(`/pedidos/${id}`);
+          const p = response.data.data;
+          setPedido(p);
+          setCodCliente(p.CODCLIENTE);
+          setDataPedido(p.DATA.split('T')[0]);
+          setObservacao(p.OBSERVACAO || '');
+          setStep(2);
+        } catch (err) {
+          console.error('Erro ao carregar pedido:', err);
+          showAlert('Erro', 'Não foi possível carregar o pedido.', 'danger');
+        }
+      }
+      fetchPedido();
+    } else {
+      // Reseta a tela se o usuário clicar em "Novo Pedido" pelo menu superior e o id sumir
+      setStep(1);
+      setPedido(null);
+      setCodCliente('');
+      setObservacao('');
+      setDataPedido(new Date().toISOString().split('T')[0]);
+      setTitulo(null);
+    }
+  }, [id]);
 
   useEffect(() => {
     if (step >= 2) {
@@ -54,6 +106,23 @@ export function PedidoPage() {
     }
   }, [step]);
 
+  // Carregar título financeiro quando o pedido for finalizado
+  useEffect(() => {
+    if (pedido?.STATUS === 'FINALIZADO') {
+      async function fetchTitulo() {
+        try {
+          const response = await api.get(`/financeiro/pedidos/${pedido.PEDIDOID}/titulo`);
+          setTitulo(response.data.data);
+        } catch (err) {
+          console.error('Erro ao buscar título:', err);
+        }
+      }
+      fetchTitulo();
+    } else {
+      setTitulo(null);
+    }
+  }, [pedido?.STATUS, pedido?.PEDIDOID]);
+
   // Ações Cabeçalho
   const handleSaveCabecalho = async (e) => {
     e.preventDefault();
@@ -68,6 +137,8 @@ export function PedidoPage() {
       });
       setPedido(response.data.data);
       setStep(2);
+      // Atualizar a URL sem adicionar no histórico de navegação
+      navigate(`/pedido/${response.data.data.PEDIDOID}`, { replace: true });
     } catch (err) {
       setErrorCabecalho(err.response?.data?.message || 'Erro ao criar pedido.');
     } finally {
@@ -101,51 +172,121 @@ export function PedidoPage() {
     }
   };
 
-  const handleRemoveItem = async (itemId) => {
-    if (!window.confirm('Deseja realmente remover este item?')) return;
-    
-    try {
-      await api.delete(`/pedidos/${pedido.PEDIDOID}/itens/${itemId}`);
-      const response = await api.get(`/pedidos/${pedido.PEDIDOID}`);
-      setPedido(response.data.data);
-    } catch (err) {
-      alert(err.response?.data?.message || 'Erro ao remover item.');
-    }
+  const handleRemoveItem = (itemId) => {
+    setModal({
+      isOpen: true,
+      title: 'Confirmar Exclusão',
+      message: 'Deseja realmente remover este item?',
+      type: 'danger',
+      confirmText: 'Remover',
+      cancelText: 'Cancelar',
+      onCancel: closeModal,
+      onConfirm: async () => {
+        closeModal();
+        try {
+          await api.delete(`/pedidos/${pedido.PEDIDOID}/itens/${itemId}`);
+          const response = await api.get(`/pedidos/${pedido.PEDIDOID}`);
+          setPedido(response.data.data);
+        } catch (err) {
+          showAlert('Erro', err.response?.data?.message || 'Erro ao remover item.', 'danger');
+        }
+      }
+    });
   };
 
-  const handleFinalizar = async () => {
+  const handleFinalizar = () => {
     if (!pedido.itens || pedido.itens.length === 0) {
-      alert('O pedido deve ter pelo menos 1 item para ser finalizado.');
+      showAlert('Atenção', 'O pedido deve ter pelo menos 1 item para ser finalizado.', 'danger');
       return;
     }
 
-    if (!window.confirm('Tem certeza que deseja finalizar o pedido? O estoque será abatido.')) return;
+    setModal({
+      isOpen: true,
+      title: 'Finalizar Pedido',
+      message: 'Tem certeza que deseja finalizar o pedido? O estoque será abatido.',
+      type: 'info',
+      confirmText: 'Sim, Finalizar',
+      cancelText: 'Voltar',
+      onCancel: closeModal,
+      onConfirm: async () => {
+        closeModal();
+        setLoadingFinalizar(true);
+        try {
+          await api.post(`/pedidos/${pedido.PEDIDOID}/finalizar`);
+          const response = await api.get(`/pedidos/${pedido.PEDIDOID}`);
+          setPedido(response.data.data);
+          showAlert('Sucesso', 'Pedido finalizado com sucesso!', 'info');
+        } catch (err) {
+          showAlert('Erro', err.response?.data?.message || 'Erro ao finalizar pedido.', 'danger');
+        } finally {
+          setLoadingFinalizar(false);
+        }
+      }
+    });
+  };
 
-    setLoadingFinalizar(true);
+  const handleNovoPedido = () => {
+    navigate('/pedido');
+    setStep(1);
+    setPedido(null);
+    setCodCliente('');
+    setObservacao('');
+    setDataPedido(new Date().toISOString().split('T')[0]);
+    setTitulo(null);
+  };
+
+  // Ações Financeiras
+  const handleGerarTitulo = async () => {
+    setLoadingTitulo(true);
     try {
-      await api.post(`/pedidos/${pedido.PEDIDOID}/finalizar`);
-      const response = await api.get(`/pedidos/${pedido.PEDIDOID}`);
-      setPedido(response.data.data);
-      alert('Pedido finalizado com sucesso!');
+      const response = await api.post(`/financeiro/pedidos/${pedido.PEDIDOID}/titulo`);
+      setTitulo(response.data.data);
+      showAlert('Sucesso', 'Título gerado com sucesso!', 'info');
     } catch (err) {
-      alert(err.response?.data?.message || 'Erro ao finalizar pedido.');
+      showAlert('Erro', err.response?.data?.message || 'Erro ao gerar título.', 'danger');
     } finally {
-      setLoadingFinalizar(false);
+      setLoadingTitulo(false);
     }
+  };
+
+  const handleMarcarComoPago = () => {
+    setModal({
+      isOpen: true,
+      title: 'Marcar como Pago',
+      message: 'Tem certeza que deseja baixar este título?',
+      type: 'info',
+      confirmText: 'Sim, Pagar',
+      cancelText: 'Cancelar',
+      onCancel: closeModal,
+      onConfirm: async () => {
+        closeModal();
+        setLoadingPagar(true);
+        try {
+          const response = await api.post(`/financeiro/titulos/${titulo.TITULOID}/pagar`);
+          setTitulo(response.data.data);
+          showAlert('Sucesso', 'Título marcado como pago!', 'info');
+        } catch (err) {
+          showAlert('Erro', err.response?.data?.message || 'Erro ao realizar pagamento.', 'danger');
+        } finally {
+          setLoadingPagar(false);
+        }
+      }
+    });
   };
 
   const isFinalizado = pedido?.STATUS === 'FINALIZADO';
   const totalGeral = pedido?.itens?.reduce((acc, item) => acc + Number(item.TOTAL), 0) || 0;
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 md:p-8">
+    <>
+      <Modal {...modal} />
       <div className="max-w-5xl mx-auto">
         <button 
           onClick={() => navigate('/')}
           className="flex items-center text-indigo-600 hover:text-indigo-800 font-medium mb-6 transition-colors"
         >
           <ArrowLeft className="w-4 h-4 mr-2" />
-          Voltar para Home
+          Voltar
         </button>
 
         <div className="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
@@ -162,6 +303,16 @@ export function PedidoPage() {
                 </span>
               )}
             </div>
+            
+            {isFinalizado && (
+              <button 
+                onClick={handleNovoPedido}
+                className="flex items-center px-4 py-2 bg-white/20 hover:bg-white/30 text-white font-medium rounded-lg transition-colors backdrop-blur-sm"
+              >
+                <RefreshCw className="w-4 h-4 mr-2" />
+                Novo Pedido
+              </button>
+            )}
           </div>
 
           <div className="p-8">
@@ -197,6 +348,7 @@ export function PedidoPage() {
                     onChange={(e) => setDataPedido(e.target.value)}
                     required
                     disabled={!!pedido}
+                    max={new Date().toISOString().split('T')[0]}
                     className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-100 disabled:text-slate-500"
                   />
                 </div>
@@ -344,9 +496,67 @@ export function PedidoPage() {
                 )}
               </div>
             )}
+
+            {/* ETAPA 3: Financeiro */}
+            {isFinalizado && (
+              <div className="mt-10 animate-fade-in">
+                <h2 className="text-lg font-semibold text-slate-800 mb-4 border-b pb-2">3. Financeiro</h2>
+                
+                <div className="bg-slate-50 p-6 rounded-xl border border-slate-200 shadow-inner">
+                  {!titulo ? (
+                    <div className="flex flex-col items-center justify-center py-6">
+                      <div className="w-16 h-16 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mb-4">
+                        <FileText className="w-8 h-8" />
+                      </div>
+                      <h3 className="text-lg font-medium text-slate-800 mb-2">Nenhum título gerado</h3>
+                      <p className="text-slate-500 mb-6 text-center max-w-md">Para receber o pagamento deste pedido, é necessário primeiro gerar o título financeiro.</p>
+                      <button 
+                        onClick={handleGerarTitulo}
+                        disabled={loadingTitulo}
+                        className="flex items-center px-6 py-2 bg-amber-500 text-white font-medium rounded-lg hover:bg-amber-600 transition-colors shadow-sm"
+                      >
+                        {loadingTitulo ? 'Gerando...' : <><FileText className="w-4 h-4 mr-2" /> Gerar Título a Receber</>}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col md:flex-row justify-between items-center gap-6">
+                      <div className="flex items-center gap-4">
+                        <div className={`w-14 h-14 rounded-full flex items-center justify-center shadow-sm ${titulo.STATUS === 'PAGO' ? 'bg-emerald-100 text-emerald-600' : 'bg-indigo-100 text-indigo-600'}`}>
+                          {titulo.STATUS === 'PAGO' ? <Check className="w-7 h-7" /> : <DollarSign className="w-7 h-7" />}
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium text-slate-500">Título #{titulo.TITULOID}</p>
+                          <p className="text-2xl font-bold text-slate-800">R$ {Number(titulo.VALOR).toFixed(2)}</p>
+                          {titulo.STATUS === 'PAGO' && titulo.DATAPAGAMENTO && (
+                            <p className="text-xs font-medium text-emerald-600 mt-1">
+                              Pago em: {new Date(titulo.DATAPAGAMENTO).toLocaleDateString('pt-BR')}
+                            </p>
+                          )}
+                        </div>
+                        <div className="ml-2">
+                          <span className={`px-4 py-1.5 rounded-full text-xs font-bold tracking-wider ${titulo.STATUS === 'PAGO' ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-white'}`}>
+                            {titulo.STATUS}
+                          </span>
+                        </div>
+                      </div>
+                      
+                      {titulo.STATUS === 'ABERTO' && (
+                        <button 
+                          onClick={handleMarcarComoPago}
+                          disabled={loadingPagar}
+                          className="flex items-center px-8 py-3 bg-emerald-500 text-white font-bold rounded-xl hover:bg-emerald-600 focus:ring-4 focus:ring-emerald-200 transition-all shadow-lg shadow-emerald-500/30 disabled:opacity-50"
+                        >
+                          {loadingPagar ? 'Processando...' : <><DollarSign className="w-5 h-5 mr-2" /> Marcar como Pago</>}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }

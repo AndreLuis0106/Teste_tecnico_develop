@@ -45,9 +45,26 @@ const updateStatusToPago = async (tituloId, conn = db) => {
   );
 };
 
+/**
+ * Busca títulos pagos de uma empresa
+ */
+const findAllByEmpresa = async (empresa, conn = db) => {
+  const [rows] = await conn.execute(
+    `SELECT t.*, p.CODCLIENTE, c.NOME as CLIENTE_NOME 
+     FROM titulo_receber t
+     JOIN pedido p ON t.PEDIDOID = p.PEDIDOID
+     JOIN cliente c ON p.CODCLIENTE = c.CLIENTEID
+     WHERE t.CODIGOPARASISTEMA = ?
+     ORDER BY t.DATAGERACAO DESC`,
+    [empresa]
+  );
+  return rows;
+};
+
 module.exports = {
   findByPedidoId,
   createTitulo,
   findByIdForUpdate,
   updateStatusToPago,
+  findAllByEmpresa,
 };

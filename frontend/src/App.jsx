@@ -7,6 +7,10 @@ import { HomePage } from './pages/HomePage';
 
 import { PedidoPage } from './pages/PedidoPage';
 
+import { MainLayout } from './components/MainLayout';
+import { HistoricoPedidosPage } from './pages/HistoricoPedidosPage';
+import { HistoricoTitulosPage } from './pages/HistoricoTitulosPage';
+
 function ProtectedRoute({ children }) {
   const { signed, loading } = useAuth();
 
@@ -35,13 +39,16 @@ function AppRoutes() {
         path="/*" 
         element={
           <ProtectedRoute>
-            <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/pedido" element={<PedidoPage />} />
-            </Routes>
+            <MainLayout />
           </ProtectedRoute>
         } 
-      />
+      >
+        <Route index element={<HomePage />} />
+        <Route path="pedido" element={<PedidoPage />} />
+        <Route path="pedido/:id" element={<PedidoPage />} />
+        <Route path="historico" element={<HistoricoPedidosPage />} />
+        <Route path="historico-titulos" element={<HistoricoTitulosPage />} />
+      </Route>
     </Routes>
   );
 }

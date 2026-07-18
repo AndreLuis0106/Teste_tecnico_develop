@@ -25,6 +25,18 @@ const findById = async (produtoId, empresa, conn = null) => {
   return rows[0] || null;
 };
 
+/** Busca produto pelo ID com lock exclusivo para validação concorrente (SELECT FOR UPDATE) */
+const findByIdForUpdate = async (produtoId, empresa, conn) => {
+  const [rows] = await conn.execute(
+    `SELECT PRODUTOID, DESCRICAO, PRECO, ESTOQUE
+       FROM produto
+      WHERE PRODUTOID = ? AND CODIGOPARASISTEMA = ?
+      FOR UPDATE`,
+    [produtoId, empresa]
+  );
+  return rows[0] || null;
+};
+
 /**
  * Dá baixa no estoque de um produto dentro de uma transação
  * @param {number} produtoId
@@ -38,4 +50,4 @@ const decrementarEstoque = async (produtoId, quantidade, conn) => {
   );
 };
 
-module.exports = { findAll, findById, decrementarEstoque };
+module.exports = { findAll, findById, findByIdForUpdate, decrementarEstoque };
