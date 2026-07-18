@@ -447,7 +447,7 @@ export function PedidoPage() {
                       ) : (
                         pedido.itens?.map(item => (
                           <tr key={item.ITEMID} className="hover:bg-slate-50">
-                            <td className="py-3 px-4 border-b text-slate-800">{item.DESCRICAO}</td>
+                            <td className="py-3 px-4 border-b text-slate-800">{item.PRODUTO_DESCRICAO}</td>
                             <td className="py-3 px-4 border-b text-center text-slate-800">{item.QUANTIDADE}</td>
                             <td className="py-3 px-4 border-b text-right text-slate-800">
                               R$ {Number(item.VALORUNITARIO).toFixed(2)}

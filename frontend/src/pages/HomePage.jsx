@@ -32,7 +32,7 @@ export function HomePage() {
 
         <div 
           onClick={() => navigate('/historico-titulos')}
-          className="bg-white p-6 rounded-3xl shadow-sm border border-slate-200 cursor-pointer hover:shadow-md hover:border-emerald-300 transition-all group"
+          className="bg-white p-6 rounded-3xl shadow-sm border border-slate-200 cursor-pointer hover:shadow-md hover:border-emerald-300 transition-all group flex flex-col items-center justify-center min-h-[200px]"
         >
           <div className="w-16 h-16 bg-slate-100 text-slate-500 group-hover:bg-emerald-100 group-hover:text-emerald-600 rounded-full flex items-center justify-center mb-4 transition-colors">
             <DollarSign className="w-8 h-8" />
