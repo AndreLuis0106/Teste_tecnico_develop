@@ -100,14 +100,14 @@ CREATE INDEX idx_titulo_empresa ON titulo_receber (CODIGOPARASISTEMA);
 -- ============================================================
 
 -- Empresa A: código 'EMP-001'
--- Usuário: admin@empresaa.com / senha: 123456
+-- Usuário: admin@empresaa.com / senha: password
+-- ATENÇÃO: o hash abaixo corresponde à senha "password", NÃO "123456"
 INSERT INTO usuario (CODIGOPARASISTEMA, NOME, EMAIL, SENHA_HASH) VALUES
 ('EMP-001', 'Admin Empresa A', 'admin@empresaa.com',
  '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi');
- -- senha em texto puro: "password" (bcrypt hash de exemplo)
 
 -- Empresa B: código 'EMP-002'
--- Usuário: admin@empresab.com / senha: 123456
+-- Usuário: admin@empresab.com / senha: password
 INSERT INTO usuario (CODIGOPARASISTEMA, NOME, EMAIL, SENHA_HASH) VALUES
 ('EMP-002', 'Admin Empresa B', 'admin@empresab.com',
  '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi');

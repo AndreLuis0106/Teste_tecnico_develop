@@ -1,6 +1,9 @@
 // src/middlewares/error.middleware.js
 // Handler centralizado de erros — captura qualquer erro não tratado
 
+const fs   = require('fs');
+const path = require('path');
+
 /**
  * Middleware de tratamento de erros global.
  * Deve ser registrado DEPOIS de todas as rotas no app.js.
@@ -9,13 +12,9 @@
 const errorMiddleware = (err, req, res, next) => {
   // Log do erro (em produção usar um logger como Winston/Pino)
   console.error(`[ERROR] ${req.method} ${req.path}:`, err.message);
-  
-  try {
-    const fs = require('fs');
-    const path = require('path');
-    const logMsg = `[${new Date().toISOString()}] [ERROR] ${req.method} ${req.path}: ${err.message}\n${err.stack}\n\n`;
-    fs.appendFileSync(path.join(__dirname, '../../error.log'), logMsg);
-  } catch(e) {}
+
+  const logMsg = `[${new Date().toISOString()}] [ERROR] ${req.method} ${req.path}: ${err.message}\n${err.stack}\n\n`;
+  fs.appendFile(path.join(__dirname, '../../error.log'), logMsg, () => {});
 
   if (process.env.NODE_ENV === 'development') {
     console.error(err.stack);

@@ -6,7 +6,9 @@ const db = require('../../config/database');
  */
 const findByPedidoId = async (pedidoId, empresa, conn = db) => {
   const [rows] = await conn.execute(
-    'SELECT * FROM titulo_receber WHERE PEDIDOID = ? AND CODIGOPARASISTEMA = ?',
+    `SELECT TITULOID, CODIGOPARASISTEMA, PEDIDOID, VALOR, STATUS, DATAGERACAO, DATAPAGAMENTO
+     FROM titulo_receber
+     WHERE PEDIDOID = ? AND CODIGOPARASISTEMA = ?`,
     [pedidoId, empresa]
   );
   return rows[0] || null;
@@ -29,7 +31,9 @@ const createTitulo = async ({ empresa, pedidoId, valor, status }, conn = db) => 
  */
 const findByIdForUpdate = async (tituloId, empresa, conn) => {
   const [rows] = await conn.execute(
-    'SELECT * FROM titulo_receber WHERE TITULOID = ? AND CODIGOPARASISTEMA = ? FOR UPDATE',
+    `SELECT TITULOID, CODIGOPARASISTEMA, PEDIDOID, VALOR, STATUS, DATAGERACAO, DATAPAGAMENTO
+     FROM titulo_receber
+     WHERE TITULOID = ? AND CODIGOPARASISTEMA = ? FOR UPDATE`,
     [tituloId, empresa]
   );
   return rows[0] || null;

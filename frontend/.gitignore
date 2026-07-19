@@ -22,3 +22,11 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Variáveis de ambiente (nunca comitar secrets)
+.env
+.env.local
+.env.production
+.env.staging
+# Permite o template de exemplo
+!.env.example
